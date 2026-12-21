@@ -4,7 +4,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import User
-from .serializers import RegisterSerializer, UserSerializer, ChangePasswordSerializer, LogoutSerializer, PasswordResetRequestSerializer, PasswordResetConfirmSerializer
+from .serializers import (RegisterSerializer,
+                          UserSerializer,
+                          ChangePasswordSerializer,
+                          LogoutSerializer,
+                          PasswordResetRequestSerializer,
+                          PasswordResetConfirmSerializer,
+                          EmailVerificationSerializer,
+                          EmailVerificationConfirmSerializer )
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
@@ -59,3 +66,24 @@ class PasswordResetConfirmView(generics.GenericAPIView):
         serializer.save()
 
         return Response({'detail':'Password reset successfully'}, status=status.HTTP_200_OK)
+
+
+class EmailVerificationView(generics.GenericAPIView):
+    serializer_class = EmailVerificationSerializer
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.save()
+
+        return Response(data, status=status.HTTP_200_OK)
+
+class EmailVerificationConfirmView(generics.GenericAPIView):
+    serializer_class = EmailVerificationConfirmSerializer
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({'detail':'Email verification successfully'}, status=status.HTTP_200_OK)

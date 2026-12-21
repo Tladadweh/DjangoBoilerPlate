@@ -18,7 +18,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = ('username', 'email', 'password')
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        return User.objects.create_user(**validated_data, is_active= False)
+
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -106,4 +107,47 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
 
 
+class EmailVerificationSerializer(serializers.Serializer):
+    email = serializers.EmailField()
 
+    def validate_email(self, value):
+        try:
+            self.user = User.objects.get(email=value)
+        except User.DoesNotExist:
+            raise serializers.ValidationError('User with this email does not exist')
+
+        if self.user.is_active:
+            raise serializers.ValidationError('Email address already verified')
+
+        return value
+
+    def create(self, validated_data):
+        uid = urlsafe_base64_encode(force_bytes(self.user.pk))
+        token = default_token_generator.make_token(self.user)
+
+        return {
+            'uid': uid,
+            'token': token,
+        }
+
+class EmailVerificationConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+
+    def validate(self, attrs):
+        try:
+            user_id= urlsafe_base64_decode(attrs['uid']).decode()
+            user = User.objects.get(pk=user_id)
+        except (ValueError, TypeError, User.DoesNotExist):
+            raise serializers.ValidationError('Invalid verification link.')
+
+        if not default_token_generator.check_token(user, attrs['token']):
+            raise serializers.ValidationError('Invalid or expired token.')
+
+        self.user = user
+        return attrs
+
+    def create(self, validated_data):
+        self.user.is_active = True
+        self.user.save(update_fields=['is_active'])
+        return self.user
