@@ -4,6 +4,11 @@ from .models import User
 from django.contrib.auth.password_validation import validate_password
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from django.contrib.auth.tokens import default_token_generator
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
@@ -49,6 +54,56 @@ class LogoutSerializer(serializers.Serializer):
     def save(self, **kwargs):
         token = RefreshToken(self.validated_data['refresh'])
         token.blacklist()
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+    def validate_email(self, value):
+        try:
+            self.user = User.objects.get(email=value)
+
+        except User.DoesNotExist:
+            raise serializers.ValidationError('User with this email does not exist')
+
+        return value
+
+    def save(self, **kwargs):
+        uid = urlsafe_base64_encode(force_bytes(self.user.pk))
+        token = default_token_generator.make_token(self.user)
+
+        return {
+            'uid': uid,
+            'token': token,
+        }
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_new_password(self, value):
+        validate_password(value)
+        return value
+
+    def validate(self, attrs):
+        try:
+            user_id= urlsafe_base64_decode(attrs['uid']).decode()
+            user = User.objects.get(pk=user_id)
+        except (ValueError, TypeError, User.DoesNotExist):
+            raise serializers.ValidationError('Invalid reset link.')
+
+        if not default_token_generator.check_token(user, attrs['token']):
+            raise serializers.ValidationError('Invalid or expired token.')
+
+        self.user = user
+        return attrs
+
+    def create(self, validated_data):
+        self.user.set_password(validated_data['new_password'])
+        self.user.save()
+        return self.user
+
 
 
 

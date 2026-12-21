@@ -4,7 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import User
-from .serializers import RegisterSerializer, UserSerializer, ChangePasswordSerializer, LogoutSerializer
+from .serializers import RegisterSerializer, UserSerializer, ChangePasswordSerializer, LogoutSerializer, PasswordResetRequestSerializer, PasswordResetConfirmSerializer
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
@@ -38,3 +38,24 @@ class LogoutView(generics.GenericAPIView):
         serializer.save()
 
         return Response({'detail':'Logged out successfully'}, status=status.HTTP_200_OK)
+
+
+class PasswordResetRequestView(generics.GenericAPIView):
+    serializer_class = PasswordResetRequestSerializer
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.save()
+
+        return Response(data, status=status.HTTP_200_OK)
+
+class PasswordResetConfirmView(generics.GenericAPIView):
+    serializer_class = PasswordResetConfirmSerializer
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({'detail':'Password reset successfully'}, status=status.HTTP_200_OK)
