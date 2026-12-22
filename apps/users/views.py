@@ -53,9 +53,9 @@ class PasswordResetRequestView(generics.GenericAPIView):
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        data = serializer.save()
+        serializer.save()
 
-        return Response(data, status=status.HTTP_200_OK)
+        return Response({'detail': 'Password reset email sent.'}, status=status.HTTP_200_OK)
 
 class PasswordResetConfirmView(generics.GenericAPIView):
     serializer_class = PasswordResetConfirmSerializer
@@ -74,15 +74,15 @@ class EmailVerificationView(generics.GenericAPIView):
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        data = serializer.save()
+        serializer.save()
+        return Response({'detail':'Verification email sent'}, status=status.HTTP_200_OK)
 
-        return Response(data, status=status.HTTP_200_OK)
 
 class EmailVerificationConfirmView(generics.GenericAPIView):
     serializer_class = EmailVerificationConfirmSerializer
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
+    def get(self, request):
+        serializer = self.get_serializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         serializer.save()
 

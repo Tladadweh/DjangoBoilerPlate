@@ -8,6 +8,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
+from django.core.mail import send_mail
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -73,10 +74,18 @@ class PasswordResetRequestSerializer(serializers.Serializer):
         uid = urlsafe_base64_encode(force_bytes(self.user.pk))
         token = default_token_generator.make_token(self.user)
 
-        return {
-            'uid': uid,
-            'token': token,
-        }
+        reset_link = (
+            f'http://127.0.0.1:8000/api/users/password-reset/confirm/'
+            f'?uid={uid}&token={token}'
+        )
+
+        send_mail(
+            subject='Reset your password',
+            message=f'Use this link to reset your password: {reset_link}',
+            from_email=None,
+            recipient_list=[self.user.email],
+        )
+        return self.user
 
 class PasswordResetConfirmSerializer(serializers.Serializer):
     uid = serializers.CharField()
@@ -125,10 +134,18 @@ class EmailVerificationSerializer(serializers.Serializer):
         uid = urlsafe_base64_encode(force_bytes(self.user.pk))
         token = default_token_generator.make_token(self.user)
 
-        return {
-            'uid': uid,
-            'token': token,
-        }
+        verification_link = (
+            f'http://127.0.0.1:8000/api/users/email-verification/confirm/'
+            f'?uid={uid}&token={token}'
+        )
+
+        send_mail(
+            subject='Verify your email',
+            message=f'Use this link to verify your email: {verification_link}',
+            from_email = None,
+            recipient_list=[self.user.email],
+        )
+        return self.user
 
 class EmailVerificationConfirmSerializer(serializers.Serializer):
     uid = serializers.CharField()
